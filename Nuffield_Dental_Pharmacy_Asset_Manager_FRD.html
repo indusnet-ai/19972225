@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Functional Requirements Document (FRD)</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #292929;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background-color: #fcfefe;
+    }
+    h1 {
+      color: #0E7D94;
+      border-bottom: 2px solid #0E7D94;
+      padding-bottom: 10px;
+      font-size: 2.2em;
+    }
+    h2 {
+      color: #229EB9;
+      margin-top: 30px;
+      border-bottom: 1px solid #edf9fa;
+      padding-bottom: 5px;
+    }
+    h3 {
+      color: #292929;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    th, td {
+      border: 1px solid #CCCCCC;
+      padding: 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #EDF9FA;
+      color: #0E7D94;
+      font-weight: bold;
+      }
+    tr:nth-child(even) {
+      background-color: #f9fdfd;
+    }
+    code {
+      background-color: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Courier, monospace;
+      font-size: 0.9em;
+    }
+    strong {
+      color: #0E7D94;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Functional Requirements Document (FRD)</h1><br/><br/><strong>Project:</strong> Pharmacy Asset Manager (POC)  
+<strong>Client:</strong> Nuffield Dental Westgate Clinic (Jurong)  
+<strong>Version:</strong> 1.0 (POC Release)  
+<strong>Date:</strong> June 4, 2026  
+<strong>Author:</strong> Antigravity AI Coding Assistant  
+<strong>Status:</strong> Approved  <br/><br/>---<br/><br/><h2>$2</h2>
+The application is developed as a modern clinical SaaS portal using the following technologies:
+<li>  <strong>Framework</strong>: Next.js App Router (React) for structured server-side loading and client rendering.</li>
+<li>  <strong>Database</strong>: PostgreSQL hosted on Supabase, synchronized via Prisma ORM v7.</li>
+<li>  <strong>AI Layer</strong>: Vercel AI SDK 5.0+ with OpenAI's GPT-4o-mini for streaming chat and functional tool execution.</li>
+<li>  <strong>Speech Engine</strong>: Browser native HTML5 Web Speech API (SpeechRecognition for voice input, SpeechSynthesis for voice responses).</li><br/><br/>---<br/><br/><h2>$2</h2><br/><br/><h3>2.1 Header & Language Controls</h3>
+The header must display Nuffield Dental's logo served locally from static assets on a dark backdrop capsule. A language dropdown selection enables switching the locale instantly. The active language changes all UI translations and updates the Chat Copilot's locale config.<br/><br/><h3>2.2 Metric KPI Panels</h3>
+Three metrics are displayed at the top of the interface:
+<li>  <strong>Warehouse A Stock</strong>: Displays cumulative stock unit counts across all medicines at Warehouse A.</li>
+<li>  <strong>Low Stock Alerts</strong>: Displays the number of branch inventory records that are strictly below their threshold limits. Styled in rose-red when alerts exist, emerald-green when healthy.</li>
+<li>  <strong>Pending Orders</strong>: Shows the count of active reorder requests awaiting fulfillment. Styled in amber.</li><br/><br/><h3>2.3 Stock Matrix Grid</h3>
+The matrix displays inventory grouped by location. For each location, it lists the medicines, current stock level, calculated or static threshold, and status badge. For Warehouse A, the threshold column must display the dynamically calculated 20% limit (<code>warehouseMaxCapacity * 0.2</code>). If Warehouse stock falls below this 20% threshold, it displays a red "Critical" badge. Otherwise, it displays a green "Healthy" badge.<br/><br/><h3>2.4 Manual Dispensing Simulator</h3>
+An interactive form with Select Location, Select Medicine, and Quantity inputs. Dispensing triggers stock decrement and checks auto-reorder rules under a database transaction.<br/><br/><h3>2.5 Pending Reorders Queue</h3>
+A table showing active pending orders. Displays the source, target branch, medicine, and quantity. Clicking "Fulfill & Restock" triggers a background API call that moves stock from Warehouse to Branch and completes the order.<br/><br/>---<br/><br/><h2>$2</h2>
+The chatbot integrates GPT-4o-mini with real-time tool bindings:<br/><br/>| Tool Name | Input Schema | Description |
+| :--- | :--- | :--- |
+| <strong>getInventory</strong> | locationName (optional string), medicineName (optional string) | Queries active stock levels. Resolves localized branch names to database records. |
+| <strong>getPendingOrders</strong> | (none) | Queries all pending reorder records from the Database. |
+| <strong>dispenseMedicine</strong> | locationName (string), medicineName (string), quantity (int) | Executes database transaction to dispense medicine and evaluates threshold reorders. |<br/><br/>---<br/><br/><h2>$2</h2><br/><br/><h3>4.1 SpeechRecognition Configuration</h3>
+Voice commands utilize Web Speech API SpeechRecognition:
+<li>  <strong>continuous</strong>: Set to <code>true</code> to prevent auto-closure during pauses or quiet gaps (e.g. 5-second silence limits).</li>
+<li>  <strong>interimResults</strong>: Set to <code>true</code> to feed partial speech results into the text box in real-time as the user speaks.</li>
+<li>  <strong>Language Mapping</strong>: Mapped to <code>en-SG</code> (English Selection), <code>ta-SG</code> (Tamil Selection), or <code>zh-SG</code> (Mandarin Selection).</li>
+<li>  <strong>Submission</strong>: Once the user clicks the microphone button a second time to close the microphone session, the compiled transcript in the ref is immediately submitted via the chat SDK.</li><br/><br/><h3>4.2 SpeechSynthesis (TTS) Specs</h3>
+TTS translates assistant responses to speech:
+<li>  <strong>Engine</strong>: <code>window.speechSynthesis</code> utilizing native system voices matching the locale.</li>
+<li>  <strong>Normalization</strong>: Prior to feeding text into the SpeechSynthesisUtterance, markdown characters (*, #, _, `), links [label](url), and syntax formatting are replaced with clean text blocks.</li><br/><br/>---<br/><br/><h2>$2</h2>
+The database contains the following relational models:
+<li>  <strong>Location</strong>: Stores ID, Name, and LocationType enum (WAREHOUSE, BRANCH, VENDOR).</li>
+<li>  <strong>Medicine</strong>: Stores ID, Name, and warehouseMaxCapacity integer value.</li>
+<li>  <strong>Inventory</strong>: Stores Location/Medicine relationship IDs, currentQty, and branchReorderThreshold. Unique compound index on locationId_medicineId.</li>
+<li>  <strong>Order</strong>: Stores reorder shipment details, tracking source, destination, medicine, qty, status enum (PENDING, SHIPPED, COMPLETED, CANCELLED), and timestamps.</li>
+
+</body>
+</html>

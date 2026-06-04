@@ -1,0 +1,164 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum LocationType {
+  WAREHOUSE
+  BRANCH
+  VENDOR
+}
+
+model Location {
+  id             String       @id @default(uuid())
+  name           String       @unique
+  type           LocationType
+  inventories    Inventory[]
+  ordersSent     Order[]      @relation("OrdersFrom")
+  ordersReceived Order[]      @relation("OrdersTo")
+  rfqs           RFQ[]
+}
+
+model Medicine {
+  id                   String           @id @default(uuid())
+  name                 String           @unique
+  warehouseMaxCapacity Int
+  inventories          Inventory[]
+  orders               Order[]
+  medicineVendors      MedicineVendor[]
+  rfqs                 RFQ[]
+  purchaseOrders       PurchaseOrder[]
+}
+
+model Inventory {
+  id                     String   @id @default(uuid())
+  locationId             String
+  medicineId             String
+  currentQty             Int
+  branchReorderThreshold Int
+  
+  location               Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  medicine               Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  @@unique([locationId, medicineId])
+}
+
+enum OrderStatus {
+  PENDING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  fromLocationId String
+  toLocationId   String
+  medicineId     String
+  orderQty       Int
+  status         OrderStatus @default(PENDING)
+  createdAt      DateTime    @default(now())
+
+  fromLocation   Location    @relation("OrdersFrom", fields: [fromLocationId], references: [id], onDelete: Cascade)
+  toLocation     Location    @relation("OrdersTo", fields: [toLocationId], references: [id], onDelete: Cascade)
+  medicine       Medicine    @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+}
+
+model Vendor {
+  id               String           @id @default(uuid())
+  vendorCode       String           @unique
+  vendorName       String
+  email            String
+  contactPerson    String
+  phone            String
+  slaDays          Int
+  reliabilityScore Float
+  activeStatus     Boolean          @default(true)
+  medicineVendors  MedicineVendor[]
+  rfqs             RFQ[]
+  purchaseOrders   PurchaseOrder[]
+}
+
+model MedicineVendor {
+  id               String   @id @default(uuid())
+  medicineId       String
+  vendorId         String
+  preferredVendor  Boolean  @default(false)
+  lastQuotedPrice  Float
+
+  medicine         Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  vendor           Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([medicineId, vendorId])
+}
+
+enum RfqStatus {
+  PENDING_VENDOR_QUOTE
+  QUOTE_RECEIVED
+  WAITING_APPROVAL
+  APPROVED
+  PO_CREATED
+  IN_TRANSIT
+  DELIVERED
+  REJECTED
+  CLOSED
+}
+
+model RFQ {
+  id                 String          @id @default(uuid())
+  rfqNumber          String          @unique
+  medicineId         String
+  requestedQty       Int
+  warehouseId        String
+  vendorId           String
+  status             RfqStatus       @default(PENDING_VENDOR_QUOTE)
+  createdAt          DateTime        @default(now())
+  quotePrice         Float?
+  quotedSlaDays      Int?
+  quoteReceivedDate  DateTime?
+
+  medicine           Medicine        @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  warehouse          Location        @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  vendor             Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  purchaseOrders     PurchaseOrder[]
+}
+
+enum PoStatus {
+  PENDING
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id                   String          @id @default(uuid())
+  poNumber             String          @unique
+  rfqId                String
+  vendorId             String
+  medicineId           String
+  orderedQty           Int
+  receivedQty          Int?
+  packagingPassed      Boolean?
+  coldChainPassed      Boolean?
+  approvedBy           String
+  approvedDate         DateTime        @default(now())
+  expectedDeliveryDate DateTime?
+  status               PoStatus        @default(PENDING)
+
+  rfq                  RFQ             @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  vendor               Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  medicine             Medicine        @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+}
+
+model ApprovalHistory {
+  id         String   @id @default(uuid())
+  entityType String
+  entityId   String
+  action     String
+  actionBy   String
+  actionDate DateTime @default(now())
+  remarks    String?
+}
